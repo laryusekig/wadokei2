@@ -1,0 +1,15 @@
+{
+  "originHash" : "4b889c29bc4113401ae2ec04db4d2aac7df906d8d7172d16419c89ebfa899d8a",
+  "pins" : [
+    {
+      "identity" : "suncalc",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Timac/SunCalc.git",
+      "state" : {
+        "revision" : "72931128f7f55fbf95d403ee7f02d263b8f62946",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
