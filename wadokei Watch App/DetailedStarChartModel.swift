@@ -47,7 +47,7 @@ class DetailedStarChartModel: ObservableObject {
     private var isAnimating = false
     
     // MARK: - Configuration
-    private let maxStarMagnitude: Double = 3.0 // 表示する星の最大等級
+    private let maxStarMagnitude: Double = 2.0 // 表示する星の最大等級
     private let minStarMagnitude: Double = -1.5 // 表示する星の最小等級
     
     init() {

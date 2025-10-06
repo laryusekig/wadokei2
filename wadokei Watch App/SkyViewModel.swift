@@ -32,12 +32,12 @@ class SkyViewModel: ObservableObject {
     
 
     // デジタルクラウンによる時間調整
-    func updateTimeWithOffset() {
-        let offsetSeconds = timeOffset * 3600 // 時間をセカンドに変換
-        let newDate = Date().addingTimeInterval(offsetSeconds)
-        currentDate = newDate
-        update()
-    }
+//    func updateTimeWithOffset() {
+//        let offsetSeconds = timeOffset * 3600 // 時間をセカンドに変換
+//        let newDate = Date().addingTimeInterval(offsetSeconds)
+//        currentDate = newDate
+//        update()
+//    }
     
     func deg2rad(_ degrees: Double) -> Double {
         return degrees * .pi / 180

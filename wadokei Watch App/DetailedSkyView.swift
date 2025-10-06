@@ -14,10 +14,16 @@ struct DetailedSkyView: View {
                 // 空の背景
                 Circle()
                     .fill(Color.black.opacity(0.9))
+                                .frame(width: viewRadius * 2, height: viewRadius * 2) // 円の背景に明示的にフレームを設定
+                                .position(x: geometry.size.width / 2, y: geometry.size.height / 2) // 円を中央に配置
+
                 
                 // 地平線
                 Circle()
                     .stroke(Color.gray.opacity(0.6), lineWidth: 0.5)
+                    .frame(width: viewRadius * 2, height: viewRadius * 2) // 円の背景に明示的にフレームを設定
+                    .position(x: geometry.size.width / 2, y: geometry.size.height / 2) // 円を中央に配置
+                
                 
                 // 詳細な星座線を描画
                 ForEach(starChartModel.screenLines.indices, id: \.self) { index in
@@ -25,12 +31,14 @@ struct DetailedSkyView: View {
                     let startPos = horizontalToPolar(
                         azimuth: line.startPoint.x,
                         altitude: line.startPoint.y,
-                        viewRadius: viewRadius
+                        viewRadius: viewRadius, // 正しいviewRadiusを使用
+                        center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2) // 中心を渡す
                     )
                     let endPos = horizontalToPolar(
                         azimuth: line.endPoint.x,
                         altitude: line.endPoint.y,
-                        viewRadius: viewRadius
+                        viewRadius: viewRadius, // 正しいviewRadiusを使用
+                        center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2) // 中心を渡す
                     )
                     
                     // 画面の端をまたぐ線は描画しない
@@ -50,7 +58,8 @@ struct DetailedSkyView: View {
                     let starPos = horizontalToPolar(
                         azimuth: star.point.x,
                         altitude: star.point.y,
-                        viewRadius: viewRadius
+                        viewRadius: viewRadius, // 正しいviewRadiusを使用
+                        center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2) // 中心を渡す
                     )
                     
                     Circle()
@@ -78,15 +87,16 @@ struct DetailedSkyView: View {
                 */
                 
                 // 太陽
-                let sun = skyViewModel.horizontalToPolar(
-                    azimuth: skyViewModel.sunHorizontal.azimuth,
-                    altitude: skyViewModel.sunHorizontal.altitude,
-                    viewRadius: 120
-                )
+                // 生の地平座標を計算
+                let sunAzimuth = skyViewModel.sunHorizontal.azimuth
+                let sunAltitude = skyViewModel.sunHorizontal.altitude
                 
-                let scaledSun = CGPoint(
-                    x: sun.x * viewRadius / 120,
-                    y: sun.y * viewRadius / 120
+                // その後、ローカルのhorizontalToPolarを使用して画面座標にマッピング
+                let scaledSun = horizontalToPolar(
+                    azimuth: sunAzimuth,
+                    altitude: sunAltitude,
+                    viewRadius: viewRadius, // 正しいviewRadiusを使用
+                    center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
                 )
                 
                 if skyViewModel.sunHorizontal.altitude > -0.5 {
@@ -98,25 +108,27 @@ struct DetailedSkyView: View {
                 }
                 
                 // 月
-                let moon = skyViewModel.horizontalToPolar(
-                    azimuth: skyViewModel.moonHorizontal.azimuth,
-                    altitude: skyViewModel.moonHorizontal.altitude,
-                    viewRadius: 120
-                )
-                
-                let scaledMoon = CGPoint(
-                    x: moon.x * viewRadius / 120,
-                    y: moon.y * viewRadius / 120
-                )
-                
-                if skyViewModel.moonHorizontal.altitude > -0.5 {
-                    Image("moon")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 12, height: 12)
-                        .position(x: scaledMoon.x, y: scaledMoon.y)
-                }
-            }
+                 // 生の地平座標を計算
+                 let moonAzimuth = skyViewModel.moonHorizontal.azimuth
+                 let moonAltitude = skyViewModel.moonHorizontal.altitude
+                 
+                 // その後、ローカルのhorizontalToPolarを使用して画面座標にマッピング
+                 let scaledMoon = horizontalToPolar(
+                     azimuth: moonAzimuth,
+                     altitude: moonAltitude,
+                     viewRadius: viewRadius, // 正しいviewRadiusを使用
+                     center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                 )
+                 
+                 if skyViewModel.moonHorizontal.altitude > -0.5 {
+                     Image("moon")
+                         .resizable()
+                         .aspectRatio(contentMode: .fit)
+                         .frame(width: 12, height: 12)
+                         .position(x: scaledMoon.x, y: scaledMoon.y)
+                 }
+             }
+            
             .contentShape(Circle())
             .onTapGesture {
                 showingSettings = true
@@ -144,15 +156,16 @@ struct DetailedSkyView: View {
     }
     
     // 地平座標をビュー上の位置に変換（SkyViewModelと同じロジック）
-    private func horizontalToPolar(azimuth: Double, altitude: Double, viewRadius: CGFloat) -> CGPoint {
-        let radius = CGFloat((90 - altitude) / 90) * viewRadius
-        let angle = CGFloat(azimuth * .pi / 180)
-        
-        let x = viewRadius + radius * sin(angle)
-        let y = viewRadius - radius * cos(angle)
-        
-        return CGPoint(x: x, y: y)
-    }
+     // 描画領域の中心を明示的に指定するために 'center' パラメーターを追加
+     private func horizontalToPolar(azimuth: Double, altitude: Double, viewRadius: CGFloat, center: CGPoint) -> CGPoint {
+         let radius = CGFloat((90 - altitude) / 90) * viewRadius
+         let angle = CGFloat(azimuth * .pi / 180)
+         
+         let x = center.x + radius * sin(angle)
+         let y = center.y - radius * cos(angle) // y軸が上向きになるように減算
+         
+         return CGPoint(x: x, y: y)
+     }
     
     // 星図の更新
     private func updateStarChart() {

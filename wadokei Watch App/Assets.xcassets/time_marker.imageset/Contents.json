@@ -1,17 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "time_marker.svg",
+      "filename" : "time_marker.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "time_marker 1.svg",
+      "filename" : "time_marker 1.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "time_marker 2.svg",
+      "filename" : "time_marker 2.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

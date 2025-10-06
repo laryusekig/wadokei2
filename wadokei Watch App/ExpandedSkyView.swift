@@ -6,164 +6,72 @@ import SwiftUI
 struct ExpandedSkyView: View {
     @EnvironmentObject private var timeManager: TimeManager
     @EnvironmentObject private var skyViewModel: SkyViewModel
-    @State private var showingSettings = false
+    @StateObject private var locationManager = LocationManager()
+    @State private var compassEnabled = false
+    @State private var compassRotation: Double = 0.0
     
+    @State private var showingSettings = false // 設定シートの表示状態を管理
+
     var body: some View {
-        GeometryReader { geometry in
-            let viewSize = min(geometry.size.width, geometry.size.height)
-            
-            ZStack {
+        GeometryReader { geometry in // 親ビューの利用可能なスペースを読み取る
+            let viewSize = max(geometry.size.width, geometry.size.height) // ビューの最小辺を基準にサイズを決定
+
+            ZStack { // ビューを重ねて表示
                 // 背景
-                Color.black
-                    .edgesIgnoringSafeArea(.all)
-                
+                Color.black // 黒色の背景
+                    .edgesIgnoringSafeArea(.all) // 全画面を無視して表示
+
                 // 節気による背景色（薄く）
-                timeManager.currentSolarTermBackgroundColor
-                    .opacity(0.1)
-                    .edgesIgnoringSafeArea(.all)
+                timeManager.currentSolarTermBackgroundColor // 現在の節気に応じた背景色
+                    .opacity(0.1) // 透明度を0.1に設定
+                    .edgesIgnoringSafeArea(.all) // 全画面を無視して表示
+
+                // メインの拡大スカイビュー
+                // DetailedSkyView のフレームを親ビューのサイズに合わせる
+                DetailedSkyView() // 詳細な星座表示ビュー
+                    .environmentObject(skyViewModel) // SkyViewModelを環境オブジェクトとして渡す
+                    .frame(width: viewSize * 0.95, height: viewSize * 0.95) //DetailedSkyViewのサイズを設定
+                    .padding(.bottom, 30)
                 
-                VStack(spacing: 0) {
-                    // 上部の情報表示
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(timeManager.currentSolarTerm)
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundColor(.white)
-                            
-                            Text(timeManager.moonPhaseName)
-                                .font(.system(size: 14))
-                                .foregroundColor(.white.opacity(0.8))
-                        }
-                        
-                        Spacer()
-                        
-                        VStack(alignment: .trailing, spacing: 2) {
-                            if timeManager.isManualAdjusting {
-                                Text(getManualAdjustmentDateString())
-                                    .font(.system(size: 14))
-                                    .foregroundColor(.cyan)
-                            } else {
-                                Text(getCurrentDateTimeString())
-                                    .font(.system(size: 14))
-                                    .foregroundColor(.white.opacity(0.7))
-                            }
-                            
-                            Text(getCurrentLocationName())
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.6))
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                    
-                    Spacer(minLength: 10)
-                    
-                    // メインの拡大スカイビュー
-                    ZStack {
-                        // 詳細な星座表示
-                        DetailedSkyView()
-                            .frame(width: viewSize * 0.85, height: viewSize * 0.85)
-                            .environmentObject(skyViewModel)
-                        
-                        // 太陽の軌道線（薄く表示）
-                        SunPathView(size: viewSize * 0.85)
-                            .environmentObject(timeManager)
-                            .environmentObject(skyViewModel)
-                            .opacity(0.3)
-                        
-                        // 月の軌道線（薄く表示）
-                        MoonPathView(size: viewSize * 0.85)
-                            .environmentObject(timeManager)
-                            .environmentObject(skyViewModel)
-                            .opacity(0.2)
-                        
-                        // 方位表示
-                        CompassView(size: viewSize * 0.85)
-                    }
-                    
-                    Spacer(minLength: 10)
-                    
-                    // 下部の太陽・月情報
-                    HStack(spacing: 30) {
-                        // 太陽情報
-                        VStack(spacing: 4) {
-                            HStack {
-                                Image("sun")
-                                    .resizable()
-                                    .frame(width: 16, height: 16)
-                                Text("太陽")
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundColor(.yellow)
-                            }
-                            
-                            Text("高度: \(String(format: "%.1f", skyViewModel.sunHorizontal.altitude))°")
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.8))
-                            
-                            Text("方位: \(String(format: "%.1f", skyViewModel.sunHorizontal.azimuth))°")
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.8))
-                            
-                            Text("\(timeManager.sunriseTimeString) - \(timeManager.sunsetTimeString)")
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.6))
-                        }
-                        
-                        // 月情報
-                        VStack(spacing: 4) {
-                            HStack {
-                                Image("moon")
-                                    .resizable()
-                                    .frame(width: 16, height: 16)
-                                Text("月")
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundColor(.blue.opacity(0.8))
-                            }
-                            
-                            Text("高度: \(String(format: "%.1f", skyViewModel.moonHorizontal.altitude))°")
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.8))
-                            
-                            Text("方位: \(String(format: "%.1f", skyViewModel.moonHorizontal.azimuth))°")
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.8))
-                            
-                            Text(timeManager.moonAgeString)
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.6))
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 15)
-                }
+        
+
+                // ★修正★ 改良版円周テキスト表示
+                // ImprovedSkyViewCircularText のサイズを調整して DetailedSkyView の有効半径に合わせる
+                ImprovedSkyViewCircularText(size: viewSize ) // 円周テキストビューにサイズを渡す
+                    .environmentObject(timeManager) // TimeManagerを環境オブジェクトとして渡す
+                    .environmentObject(skyViewModel) // SkyViewModelを環境オブジェクトとして渡す
+//                    .frame(width: viewSize * 0.9, height: viewSize * 0.9) // DetailedSkyViewのサイズを設定
+                    .padding(.bottom, 30)
+                
             }
+            
+            
+            .frame(width: viewSize , height: viewSize ) // ★追加★ ZStack全体のフレーム設定
+            .position(x: viewSize / 2, y: viewSize / 2) // ★追加★ 明示的な中央配置
+
+
+            }
+
+            
         }
-        .onTapGesture {
-            // 設定画面を表示
-            showingSettings = true
-        }
-        .sheet(isPresented: $showingSettings) {
-            SettingsView(skyViewModel: skyViewModel)
-        }
-    }
     
     // 手動調整中の日付表示
     private func getManualAdjustmentDateString() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: timeManager.currentDate)
+        let formatter = DateFormatter() // 日付フォーマッターを初期化
+        formatter.dateFormat = "yyyy-MM-dd HH:mm" // フォーマットを設定
+        return formatter.string(from: timeManager.currentDate) // 現在の日付をフォーマットして返す
     }
-    
+
     // 現在日時の表示
     private func getCurrentDateTimeString() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: Date())
+        let formatter = DateFormatter() // 日付フォーマッターを初期化
+        formatter.dateFormat = "yyyy-MM-dd HH:mm" // フォーマットを設定
+        return formatter.string(from: Date()) // 現在の日付をフォーマットして返す
     }
-    
+
     // 現在地名を取得
     private func getCurrentLocationName() -> String {
-        let majorCities: [(name: String, latitude: Double, longitude: Double)] = [
+        let majorCities: [(name: String, latitude: Double, longitude: Double)] = [ // 主要都市のリスト
             ("東京", 35.6762, 139.6503),
             ("大阪", 34.6937, 135.5023),
             ("名古屋", 35.1815, 136.9066),
@@ -183,112 +91,14 @@ struct ExpandedSkyView: View {
             ("カイロ", 30.0444, 31.2357),
             ("イスタンブール", 41.0082, 28.9784)
         ]
-        
-        for city in majorCities {
-            if abs(skyViewModel.location.latitude - city.latitude) < 0.1 &&
-               abs(skyViewModel.location.longitude - city.longitude) < 0.1 {
-                return city.name
+
+        for city in majorCities { // 各都市をループ
+            if abs(skyViewModel.location.latitude - city.latitude) < 0.1 && // 緯度の差が0.1度以内
+               abs(skyViewModel.location.longitude - city.longitude) < 0.1 { // 経度の差が0.1度以内
+                return city.name // 都市名を返す
             }
         }
-        
-        return "緯度: \(String(format: "%.1f", skyViewModel.location.latitude))° 経度: \(String(format: "%.1f", skyViewModel.location.longitude))°"
-    }
-}
 
-// MARK: - 太陽の軌道線表示
-struct SunPathView: View {
-    @EnvironmentObject private var timeManager: TimeManager
-    @EnvironmentObject private var skyViewModel: SkyViewModel
-    let size: CGFloat
-    
-    var body: some View {
-        ZStack {
-            // 太陽の軌道を描画（簡易版）
-            ForEach(0..<24, id: \.self) { hour in
-                let calendar = Calendar.current
-                let baseDate = timeManager.currentDate
-                
-                if let hourDate = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: baseDate) {
-                    let sunPos = SunCalcWrapper.shared.getSunPosition(
-                        date: hourDate,
-                        latitude: skyViewModel.location.latitude,
-                        longitude: skyViewModel.location.longitude
-                    )
-                    
-                    let altitude = sunPos.altitude * 180 / Double.pi
-                    let azimuth = sunPos.azimuth * 180 / Double.pi
-                    
-                    if altitude > -5 { // 地平線付近まで表示
-                        let viewRadius = size / 2
-                        let position = skyViewModel.horizontalToPolar(
-                            azimuth: azimuth,
-                            altitude: altitude,
-                            viewRadius: viewRadius
-                        )
-                        
-                        Circle()
-                            .fill(Color.yellow)
-                            .frame(width: 2, height: 2)
-                            .position(position)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - 月の軌道線表示
-struct MoonPathView: View {
-    @EnvironmentObject private var timeManager: TimeManager
-    @EnvironmentObject private var skyViewModel: SkyViewModel
-    let size: CGFloat
-    
-    var body: some View {
-        ZStack {
-            // 月の軌道を描画（簡易版）
-            ForEach(0..<24, id: \.self) { hour in
-                let calendar = Calendar.current
-                let baseDate = timeManager.currentDate
-                
-                if let hourDate = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: baseDate) {
-                    let moonPos = SunCalcWrapper.shared.getMoonPosition(
-                        date: hourDate,
-                        latitude: skyViewModel.location.latitude,
-                        longitude: skyViewModel.location.longitude
-                    )
-                    
-                    let altitude = moonPos.altitude * 180 / Double.pi
-                    let azimuth = moonPos.azimuth * 180 / Double.pi
-                    
-                    if altitude > -5 { // 地平線付近まで表示
-                        let viewRadius = size / 2
-                        let position = skyViewModel.horizontalToPolar(
-                            azimuth: azimuth,
-                            altitude: altitude,
-                            viewRadius: viewRadius
-                        )
-                        
-                        Circle()
-                            .fill(Color.blue.opacity(0.7))
-                            .frame(width: 2, height: 2)
-                            .position(position)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - 方位表示
-struct CompassView: View {
-    let size: CGFloat
-    
-    var body: some View {
-        ZStack {
-            let viewRadius = size / 2
-            
-            // 方位文字を表示
-
-        }
+        return "緯度: \(String(format: "%.1f", skyViewModel.location.latitude))° 経度: \(String(format: "%.1f", skyViewModel.location.longitude))°" // 該当なしの場合、座標を返す
     }
 }

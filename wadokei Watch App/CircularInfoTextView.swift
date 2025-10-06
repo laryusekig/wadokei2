@@ -13,7 +13,7 @@ struct CircularInfoTextView: View {
                 CircularText(
                     text: "\(timeManager.currentSolarTerm):\(timeManager.moonPhaseName)",
                     radius: size * 0.65,
-                    startAngle: 210, // 左下から開始
+                    startAngle: 210, // 左上から開始
                     size: size
                 )
                 
@@ -30,7 +30,7 @@ struct CircularInfoTextView: View {
                     startAngle: 100, // 下部中央から開始
                     size: size,
                     customColor: dateColor,
-                    customFontSize: size * (timeManager.isManualAdjusting ? 0.055 : 0.050)
+                    customFontSize: size * (timeManager.isManualAdjusting ? 0.085 : 0.090)
                 )
                 
                 

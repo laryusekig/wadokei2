@@ -52,7 +52,7 @@ extension Notification.Name {
                         
                         VStack(spacing: 14) {
                             // 和時計 - Always-On Display時は少し暗く表示
-                            let dialSize = min(geometry.size.width * 1.2, geometry.size.height * 1)
+                            let dialSize = min(geometry.size.width * 1, geometry.size.height * 1)
                             
                             WadokeiClockView()
                                 .environmentObject(timeManager)
@@ -67,60 +67,38 @@ extension Notification.Name {
                             if !isAlwaysOnActive {
                                 // 通常時は追加情報なし（簡潔に）
                             } else {
-                                // Always-On Display時は簡易表示
-                                VStack(spacing: 2) {
-                                    // Always-On Display状態のインジケーター
-                                    HStack {
-                                        Image(systemName: "moon.fill")
-                                            .font(.system(size: 12))
-                                            .foregroundColor(.white.opacity(0.4))
-                                        Text("Always-On")
-                                            .font(.system(size: 10))
-                                            .foregroundColor(.white.opacity(0.4))
-                                    }
-                                    .padding(.bottom, 2)
+//                                // Always-On Display時は簡易表示
+//                                VStack(spacing: 2) {
+//                                    .padding(.bottom, 2)
                                     
-                                    Text(timeManager.currentSolarTerm)
-                                        .font(.system(size: 15))
-                                        .foregroundColor(.white.opacity(0.6))
+//                                    Text(timeManager.currentSolarTerm)
+//                                        .font(.system(size: 15))
+//                                        .foregroundColor(.white.opacity(0.6))
                                     
-                                    Text(timeManager.moonPhaseName)
-                                        .font(.system(size: 15))
-                                        .foregroundColor(.white.opacity(0.6))
-                                }
-                                .padding(.bottom, 5)
+//                                        Text(timeManager.moonPhaseName)
+//                                        .font(.system(size: 15))
+//                                        .foregroundColor(.white.opacity(0.6))
+//                                }
+//                                .padding(.bottom, 5)
                             }
                         }
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         
-                        // スワイプヒント表示（下部中央）
-                        if !isAlwaysOnActive {
-                            VStack {
-                                Spacer()
-                                HStack {
-                                    Spacer()
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "chevron.left")
-                                            .font(.system(size: 8))
-                                        Text("スカイビュー")
-                                            .font(.system(size: 10))
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 8))
-                                    }
-                                    .foregroundColor(.white.opacity(0.4))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.black.opacity(0.3))
-                                    .cornerRadius(12)
-                                    Spacer()
-                                }
-                                .padding(.bottom, 10)
-                            }
-                        }
+
                     }
                 }
                 .sheet(isPresented: $showSettings) {
-                    SettingsView(skyViewModel: skyViewModel)
+                    SettingsTabView(skyViewModel: skyViewModel)
+                }
+                .onTapGesture {
+                    // Always-On Display中はアニメーションを実行しない
+                    if !isAlwaysOnActive {
+                        updateLastActiveTime()
+                        startDayAnimationWithStateTracking()
+                    } else {
+                        // Always-On Display中の場合は通常表示に戻すだけ
+                        updateLastActiveTime()
+                    }
                 }
                 .onLongPressGesture {
                     // Always-On Display中はアニメーションを実行しない
@@ -133,16 +111,7 @@ extension Notification.Name {
                         updateLastActiveTime()
                     }
                 }
-                .onTapGesture {
-                    // Always-On Display中はアニメーションを実行しない
-                    if !isAlwaysOnActive {
-                        updateLastActiveTime()
-                        startDayAnimationWithStateTracking()
-                    } else {
-                        // Always-On Display中の場合は通常表示に戻すだけ
-                        updateLastActiveTime()
-                    }
-                }
+
                 .onAppear {
                     setupAppLifecycle()
                     syncDateWithTimeManager()
